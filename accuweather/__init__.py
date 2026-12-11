@@ -1,10 +1,10 @@
 """Python wrapper for getting weather data from AccueWeather API."""
 
+import json
 import logging
 from http import HTTPStatus
 from typing import TYPE_CHECKING, Any
 
-import orjson
 from aiohttp import ClientSession
 from yarl import URL
 
@@ -86,8 +86,8 @@ class AccuWeather:
 
             if resp.status != HTTPStatus.OK:
                 try:
-                    error_text = orjson.loads(await resp.text())
-                except orjson.JSONDecodeError as exc:
+                    error_text = json.loads(await resp.text())
+                except json.JSONDecodeError as exc:
                     raise ApiError(f"Can't decode API response: {exc}") from exc
                 if error_text.get("Message") == REQUESTS_EXCEEDED:
                     raise RequestsExceededError(

@@ -212,6 +212,26 @@ async def test_api_error() -> None:
 
 
 @pytest.mark.asyncio
+async def test_api_error_invalid_json() -> None:
+    """Test with API error whose body is not valid JSON."""
+    session = aiohttp.ClientSession()
+
+    async with aiointercept(mock_external_urls=True) as session_mock:
+        session_mock.get(
+            "https://dataservice.accuweather.com/locations/v1/cities/geoposition/search?apikey=32-character-string-1234567890qw&q=52.0677904%2C19.4795644&language=en-us",
+            body="<html>Bad Gateway</html>",
+            status=502,
+        )
+        accuweather = AccuWeather(
+            VALID_API_KEY, session, latitude=LATITUDE, longitude=LONGITUDE
+        )
+        with pytest.raises(ApiError, match="Can't decode API response"):
+            await accuweather.async_get_location()
+
+    await session.close()
+
+
+@pytest.mark.asyncio
 async def test_requests_exceeded_error() -> None:
     """Test with requests exceeded error."""
     payload = {

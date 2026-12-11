@@ -44,7 +44,7 @@ tests/
 
 ## Implementation guidelines
 - All I/O is async; caller provides `aiohttp.ClientSession`
-- JSON parsing uses `orjson`; URL construction uses `yarl.URL`
+- JSON parsing uses stdlib `json`; URL construction uses `yarl.URL`
 - Endpoints and URL templates live in `accuweather/const.py` — do not scatter URLs
 - API key is redacted from logs via `clean_url()` in utils
 - Response structure cleanup (key removal, lowercasing, temperature splitting) lives in `utils.py` parse functions
