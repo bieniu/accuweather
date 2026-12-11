@@ -1,6 +1,5 @@
 """Python wrapper for getting weather data from AccueWeather API."""
 
-import json
 import logging
 from http import HTTPStatus
 from typing import TYPE_CHECKING, Any
@@ -84,12 +83,13 @@ class AccuWeather:
             if resp.status in (HTTPStatus.UNAUTHORIZED, HTTPStatus.FORBIDDEN):
                 raise InvalidApiKeyError("Invalid API key")
 
+            try:
+                data = await resp.json(content_type=None)
+            except ValueError as exc:
+                raise ApiError(f"Can't decode API response: {exc}") from exc
+
             if resp.status != HTTPStatus.OK:
-                try:
-                    error_text = json.loads(await resp.text())
-                except json.JSONDecodeError as exc:
-                    raise ApiError(f"Can't decode API response: {exc}") from exc
-                if error_text.get("Message") == REQUESTS_EXCEEDED:
+                if isinstance(data, dict) and data.get("Message") == REQUESTS_EXCEEDED:
                     raise RequestsExceededError(
                         "The allowed number of requests has been exceeded"
                     )
@@ -98,15 +98,19 @@ class AccuWeather:
             _LOGGER.debug(
                 "Data retrieved from %s, status: %s", clean_url(url), resp.status
             )
-            data = await resp.json()
 
         if resp.headers["RateLimit-Remaining"].isdigit():
             self._requests_remaining = int(resp.headers["RateLimit-Remaining"])
 
         if "hourly" in url.path:
+            if isinstance(data, list):
+                return data
+        elif isinstance(data, dict):
             return data
+        elif isinstance(data, list) and data:
+            return data[0]
 
-        return data if isinstance(data, dict) else data[0]
+        raise ApiError("Unexpected response from AccuWeather API")
 
     async def async_get_location(self) -> None:
         """Retrieve location data from AccuWeather."""
